@@ -1,0 +1,53 @@
+### Get all users
+GET http://localhost:5294/api/users?secure=true&authenticated=true
+Authorization: MySecretToken
+
+### Get a user by ID
+GET http://localhost:5294/api/users/11?secure=true&authenticated=true
+Authorization: MySecretToken
+
+### Create a new user
+POST http://localhost:5294/api/users?secure=true&authenticated=true
+Content-Type: application/json
+Authorization: MySecretToken
+
+{
+  "name": "Andy Fang",
+  "email": "andy.fang@example.com",
+  "department": "IT"
+}
+
+### Update a user
+PUT http://localhost:5294/api/users/11?secure=true&authenticated=true
+Content-Type: application/json
+Authorization: MySecretToken
+
+{
+  "name": "Andy Fang",
+  "email": "andy.fang@example.com",
+  "department": "HR"
+}
+
+### Delete a user
+DELETE http://localhost:5294/api/users/1?secure=true&authenticated=true
+Authorization: MySecretToken
+
+### Create a new user with invalid data
+POST http://localhost:5294/api/users?secure=true&authenticated=true
+Content-Type: application/json
+Authorization: MySecretToken
+
+{
+  "name": "Will Bob",
+  "email": "will.bob",
+  "department": "Sales"
+}
+
+### Get a user by invalid ID
+GET http://localhost:5294/api/users/-110?secure=true&authenticated=true
+Authorization: MySecretToken
+
+
+### Test with invalid authorization token
+GET http://localhost:5294/api/users?secure=true&authenticated=true
+Authorization: invalid-token

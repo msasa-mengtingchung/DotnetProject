@@ -44,3 +44,4 @@ C:\Users\bpfx5\UserManagementAPI\obj\Debug\net9.0\refint\UserManagementAPI.dll
 C:\Users\bpfx5\UserManagementAPI\obj\Debug\net9.0\UserManagementAPI.pdb
 C:\Users\bpfx5\UserManagementAPI\obj\Debug\net9.0\UserManagementAPI.genruntimeconfig.cache
 C:\Users\bpfx5\UserManagementAPI\obj\Debug\net9.0\ref\UserManagementAPI.dll
+C:\Users\bpfx5\UserManagementAPI\obj\Debug\net9.0\UserManagementAPI.sourcelink.json

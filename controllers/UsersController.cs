@@ -2,11 +2,11 @@ using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UserManagementAPI.Models;
 
 namespace UserManagementAPI.Controllers
 {
-    
     [ApiController]
     [Route("api/[controller]")]
     public class UsersController : ControllerBase
@@ -25,7 +25,11 @@ namespace UserManagementAPI.Controllers
             new User { Id = 10, Name = "Julia Roberts", Email = "julia@techhive.com", Department = "HR" }
         };
 
-    
+        // Helper: validate unsafe input
+        private bool IsSafeInput(string input)
+        {
+            return Regex.IsMatch(input, @"^[a-zA-Z0-9\s\-_\.@]+$");
+        }
 
         // GET: api/users?page=1&pageSize=10
         [HttpGet]
@@ -34,14 +38,14 @@ namespace UserManagementAPI.Controllers
             try
             {
                 if (page <= 0 || pageSize <= 0)
-                    return BadRequest("Page and pageSize must be positive integers.");
+                    return BadRequest(new { error = "Page and pageSize must be positive integers." });
 
                 var pagedUsers = users.Skip((page - 1) * pageSize).Take(pageSize);
                 return Ok(pagedUsers);
             }
             catch (System.Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, new { error = $"Internal server error: {ex.Message}" });
             }
         }
 
@@ -51,14 +55,18 @@ namespace UserManagementAPI.Controllers
         {
             try
             {
+                if (id <= 0)
+                    return BadRequest(new { error = "ID must be a positive integer." });
+
                 var user = users.FirstOrDefault(u => u.Id == id);
                 if (user == null)
-                    return NotFound($"User with ID {id} not found.");
+                    return NotFound(new { error = $"User with ID {id} not found." });
+
                 return Ok(user);
             }
             catch (System.Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, new { error = $"Internal server error: {ex.Message}" });
             }
         }
 
@@ -68,8 +76,24 @@ namespace UserManagementAPI.Controllers
         {
             try
             {
+                // Unsafe input check
+                if (!IsSafeInput(newUser.Name) || !IsSafeInput(newUser.Department) || !IsSafeInput(newUser.Email))
+                {
+                    return BadRequest(new { error = "Invalid characters detected in input." });
+                }
+
+                // Model validation
                 if (!ModelState.IsValid)
-                    return BadRequest(ModelState);
+                {
+                    var errors = ModelState
+                        .Where(ms => ms.Value.Errors.Count > 0)
+                        .Select(ms => new
+                        {
+                            Field = ms.Key,
+                            Errors = ms.Value.Errors.Select(e => e.ErrorMessage).ToArray()
+                        });
+                    return BadRequest(errors);
+                }
 
                 newUser.Id = users.Any() ? users.Max(u => u.Id) + 1 : 1;
                 users.Add(newUser);
@@ -78,7 +102,7 @@ namespace UserManagementAPI.Controllers
             }
             catch (System.Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, new { error = $"Internal server error: {ex.Message}" });
             }
         }
 
@@ -88,12 +112,31 @@ namespace UserManagementAPI.Controllers
         {
             try
             {
+                if (id <= 0)
+                    return BadRequest(new { error = "ID must be a positive integer." });
+
+                // Unsafe input check
+                if (!IsSafeInput(updatedUser.Name) || !IsSafeInput(updatedUser.Department) || !IsSafeInput(updatedUser.Email))
+                {
+                    return BadRequest(new { error = "Invalid characters detected in input." });
+                }
+
+                // Model validation
                 if (!ModelState.IsValid)
-                    return BadRequest(ModelState);
+                {
+                    var errors = ModelState
+                        .Where(ms => ms.Value.Errors.Count > 0)
+                        .Select(ms => new
+                        {
+                            Field = ms.Key,
+                            Errors = ms.Value.Errors.Select(e => e.ErrorMessage).ToArray()
+                        });
+                    return BadRequest(errors);
+                }
 
                 var user = users.FirstOrDefault(u => u.Id == id);
                 if (user == null)
-                    return NotFound($"User with ID {id} not found.");
+                    return NotFound(new { error = $"User with ID {id} not found." });
 
                 user.Name = updatedUser.Name;
                 user.Email = updatedUser.Email;
@@ -103,7 +146,7 @@ namespace UserManagementAPI.Controllers
             }
             catch (System.Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, new { error = $"Internal server error: {ex.Message}" });
             }
         }
 
@@ -113,18 +156,20 @@ namespace UserManagementAPI.Controllers
         {
             try
             {
+                if (id <= 0)
+                    return BadRequest(new { error = "ID must be a positive integer." });
+
                 var user = users.FirstOrDefault(u => u.Id == id);
                 if (user == null)
-                    return NotFound($"User with ID {id} not found.");
+                    return NotFound(new { error = $"User with ID {id} not found." });
 
                 users.Remove(user);
                 return NoContent();
             }
             catch (System.Exception ex)
             {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return StatusCode(500, new { error = $"Internal server error: {ex.Message}" });
             }
         }
-
     }
 }

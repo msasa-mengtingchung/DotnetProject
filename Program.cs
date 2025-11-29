@@ -30,12 +30,12 @@ public class Program
         {
             c.SwaggerDoc("v1", new OpenApiInfo
             {
-                Title = "My API",
+                Title = "User Management API",
                 Version = "v1"
             });
         });
 
-        builder.Services.AddAuthentication(); // dummy auth
+        builder.Services.AddAuthentication();
         builder.Services.AddAuthorization();
         builder.Services.AddHttpLogging(logging =>
         {
@@ -53,7 +53,7 @@ public class Program
             app.UseSwagger();
             app.UseSwaggerUI(c =>
             {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "My API V1");
+                c.SwaggerEndpoint("/swagger/v1/swagger.json", "User Management API V1");
                 c.RoutePrefix = string.Empty;
             });
         }
@@ -64,7 +64,7 @@ public class Program
         }
 
         // ---------------------------
-        // 3️⃣ Global Error-Handling Middleware (first!)
+        // 3️⃣ Global Error-Handling Middleware
         // ---------------------------
         app.Use(async (context, next) =>
         {
@@ -75,7 +75,6 @@ public class Program
             catch (Exception ex)
             {
                 app.Logger.LogError(ex, "Unhandled exception occurred.");
-
                 context.Response.StatusCode = 500;
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsJsonAsync(new { error = "Internal server error." });
@@ -94,13 +93,13 @@ public class Program
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsJsonAsync(new { error = "Unauthorized: Invalid or missing token." });
                 app.Logger.LogWarning("Unauthorized request blocked: {Path}", context.Request.Path);
-                return; // short-circuit
+                return;
             }
             await next();
         });
 
         // ---------------------------
-        // 5️⃣ Simulated HTTPS Enforcement
+        // 5️⃣ HTTPS Enforcement Middleware (simulated)
         // ---------------------------
         app.Use(async (context, next) =>
         {
@@ -108,15 +107,16 @@ public class Program
             if (!query.ContainsKey("secure") || query["secure"] != "true")
             {
                 context.Response.StatusCode = 400;
-                await context.Response.WriteAsync("Simulated HTTPS Required");
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { error = "Simulated HTTPS Required" });
                 app.Logger.LogWarning("Blocked non-HTTPS request: {Path}", context.Request.Path);
-                return; // short-circuit
+                return;
             }
             await next();
         });
 
         // ---------------------------
-        // 6️⃣ Authentication Check Middleware
+        // 6️⃣ Authentication Query Middleware
         // ---------------------------
         app.Use(async (context, next) =>
         {
@@ -124,15 +124,16 @@ public class Program
             if (!query.ContainsKey("authenticated") || query["authenticated"] != "true")
             {
                 context.Response.StatusCode = 403;
-                await context.Response.WriteAsync("Access Denied");
+                context.Response.ContentType = "application/json";
+                await context.Response.WriteAsJsonAsync(new { error = "Access Denied" });
                 app.Logger.LogWarning("Unauthenticated access attempt: {Path}", context.Request.Path);
-                return; // short-circuit
+                return;
             }
             await next();
         });
 
         // ---------------------------
-        // 7️⃣ Input Validation Middleware
+        // 7️⃣ Query Parameter Validation Middleware
         // ---------------------------
         app.Use(async (context, next) =>
         {
@@ -142,22 +143,22 @@ public class Program
                 if (!IsSafeInput(value))
                 {
                     context.Response.StatusCode = 400;
-                    await context.Response.WriteAsync("Invalid Input");
+                    context.Response.ContentType = "application/json";
+                    await context.Response.WriteAsJsonAsync(new { error = $"Invalid query parameter: {key}" });
                     app.Logger.LogWarning("Blocked unsafe input: {Key}={Value}", key, value);
-                    return; // short-circuit
+                    return;
                 }
             }
             await next();
         });
 
         // ---------------------------
-        // 8️⃣ HTTP Logging Middleware
+        // 8️⃣ HTTP Logging
         // ---------------------------
         app.UseHttpLogging();
 
         // ---------------------------
-        // 9️⃣ Custom Logging Middleware
-        // Logs path + status + duration
+        // 9️⃣ Custom Request Logging Middleware
         // ---------------------------
         app.Use(async (context, next) =>
         {
@@ -172,7 +173,7 @@ public class Program
         });
 
         // ---------------------------
-        // 10️⃣ HTTPS Redirection & Auth Middleware
+        // 10️⃣ HTTPS Redirection & Auth
         // ---------------------------
         app.UseHttpsRedirection();
         app.UseAuthentication();
@@ -185,38 +186,22 @@ public class Program
 
         app.MapGet("/", async context =>
         {
-            await context.Response.WriteAsync("Processed Asynchronously\nFinal Response from Application");
-        });
-
-        app.MapGet("/unauthorized", async context =>
-        {
-            context.Response.StatusCode = 401;
-            await context.Response.WriteAsync("Unauthorized Access");
-            app.Logger.LogWarning("Unauthorized access attempt to /unauthorized");
+            await context.Response.WriteAsync("User Management API running asynchronously.");
         });
 
         // ---------------------------
-        // 12️⃣ Helper Function: Input Validation
+        // 12️⃣ Input Validation Helper
         // ---------------------------
         bool IsSafeInput(string? input)
         {
             if (string.IsNullOrEmpty(input)) return true;
-            return Regex.IsMatch(input, @"^[a-zA-Z0-9\-_\.]+$");
+            // Allow letters, numbers, hyphens, underscores, dots, spaces, @ (for email)
+            return Regex.IsMatch(input, @"^[a-zA-Z0-9\s\-_\.@]+$");
         }
 
         // ---------------------------
-        // 13️⃣ Start Server Asynchronously
+        // 13️⃣ Start Server
         // ---------------------------
-        var serverTask = app.RunAsync();
-
-        await Task.Delay(3000); // wait for server startup
-
-        // ---------------------------
-        // 14️⃣ Generate NSwag Client (Optional)
-        // ---------------------------
-        // var generator = new ClientGenerator();
-        // await generator.GenerateClient();
-
-        await serverTask;
+        await app.RunAsync();
     }
 }
